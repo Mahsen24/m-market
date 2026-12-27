@@ -1,0 +1,75 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>M-Market</title><meta name="theme-color" content="#0B1B33">
+<style>
+:root{color-scheme:dark;--g:#D4AF37;--t:#2EC4B6}
+body{margin:0;background:#0B1B33;color:#fff;font:15px system-ui,sans-serif;padding:12px}
+header{text-align:center;color:var(--g);font-family:Georgia,serif}h1{margin:4px}header p{margin:4px}
+button,select,input,textarea{font:inherit;background:#132a4f;color:#fff;border:1px solid var(--g);border-radius:8px;padding:7px 10px}
+textarea{width:100%;box-sizing:border-box;height:130px}
+nav,.bar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+button.on{background:linear-gradient(#f7df85,#D4AF37,#9d7b16);color:#0B1B33;font-weight:700}
+.card{background:linear-gradient(#1a3763,#112748);border-top:2px solid var(--t);border-radius:12px;padding:10px;margin:8px 0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}
+td,th{padding:8px;border-bottom:1px solid #2c4a78;text-align:right}td:first-child,th:first-child{text-align:left}
+small{color:#b8c8e0}.u{color:#3ee07a}.d,.warn{color:#ff6b6b}
+</style></head><body>
+<header><h1>Ⓜ M-Market</h1><p>Taşı delen, suyun şiddeti değil; damlaların sürekliliğidir.</p><small>Sabır · adet çoğaltmak · doğru zamanda satmak</small><br><small>Tavsiye vermeyiz; radarımıza aldığımız projeleri gerekçesiyle paylaşırız.</small></header>
+<nav id="nav"></nav><div id="app"></div>
+<p><small>Bu içerik yatırım tavsiyesi değildir; analiz ve senaryodur.</small></p>
+<script>
+const ACC=['MEXC','Revolut','Revolut Staking','Midas','Bunq','Trust Wallet','Solflare','Takip'];
+const ID={BTC:'bitcoin',ETH:'ethereum',XRP:'ripple',SOL:'solana',KAS:'kaspa',NEAR:'near',PENDLE:'pendle',RENDER:'render-token',SKY:'sky',HBAR:'hedera-hashgraph',ONDO:'ondo-finance',ATOM:'cosmos',OSMO:'osmosis',GRAM:'the-open-network',STRK:'starknet',JST:'just',VVV:'venice-token',BNB:'binancecoin',LINK:'chainlink',HYPE:'hyperliquid',MORPHO:'morpho',STORJ:'storj',ZIL:'zilliqa',RVN:'ravencoin',BLUR:'blur',TNSR:'tensor',THE:'thena',GFI:'goldfinch',DEGEN:'degen-base',ZKJ:'polyhedra-network'};
+const DEL='ACE BLUR DEGEN DORA DOLO CELO ELF GFI GLMR GNS HEI HIVE ICX INIT INV KSM MANTRA MOVR NAVX NOICE ONE PNUT RVN SCR SD SHDW SOPH STORJ STRAX THE TNSR WAXP ZEUS ZENT ZIL ZKJ'.split(' ');
+const SC={SOL:9,KAS:8,NEAR:8,PENDLE:8,RENDER:8,SKY:7,HBAR:7,ONDO:7,ETH:10,BNB:9,HYPE:9,LINK:9,MORPHO:9};
+const CAT=[['Puan bekliyor','#8899bb'],['Bronz','#d08c4c'],['Gümüş','#C0C6CE'],['Platin','#2fc495'],['Altın','#D4AF37'],['Elmas','#a8fff6']];
+const RISK=['—','DRYK','ORYK','YRYK','CRYK','YZRS'];
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{alert('Kayıt yapılamadı; yedek al.')}};
+const row=(a,s,q)=>({a,s,q,c:null,id:ID[s]||''});
+let H=get('mm_h',[row('Revolut Staking','GRAM',null),row('Revolut Staking','ATOM',null),row('Revolut Staking','OSMO',null),...['STRK','PIEVERSE','JST','VVV'].map(s=>row('Takip',s,0))]);
+let M=get('mm_m',{}),P=get('mm_p',{t:0,d:{}});
+let tab='Tümü',iv='24h',sort='v',dir=-1,q='',cat='',onlyDel=false,open='',msg='',pending=[];
+const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const nf=(n,m=2)=>n==null?'veri yok':n.toLocaleString('tr-TR',{maximumFractionDigits:m}),pf=n=>n==null?'veri yok':'$'+nf(n,n<1?8:2);
+const num=s=>/^(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/.test(s)?+s.replace(/\./g,'').replace(',','.'):null;
+const key=r=>r.s+'|'+r.id,score=r=>r.id?(M[key(r)]?.p??(ID[r.s]===r.id?SC[r.s]:0)??0):0,ci=p=>Math.ceil(p/2);
+const save=()=>{put('mm_h',H);put('mm_m',M)};
+async function load(){const ids=[...new Set(H.map(r=>r.id).filter(Boolean))];msg='Yükleniyor…';draw();
+try{const d={};for(let i=0;i<ids.length;i+=200){const r=await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&per_page=250&price_change_percentage=1h,24h,7d,30d,1y&ids='+ids.slice(i,i+200));if(!r.ok)throw Error('HTTP '+r.status);for(const c of await r.json())d[c.id]=c}P={t:Date.now(),d};put('mm_p',P);msg=''}catch(e){msg='Canlı veri alınamadı ('+e.message+'). Varsa eski veri gösteriliyor; biraz sonra yenile.'}draw()}
+function rows(){const m={};for(const r of H){if(tab==='Tümü'?r.a==='Takip':r.a!==tab)continue;const x=m[key(r)]??={s:r.s,id:r.id,q:null,l:[]};x.l.push(r);if(r.q!=null)x.q+=r.q}
+return Object.values(m).map(x=>{const c=P.d[x.id];x.c=c;x.pr=c?.current_price??null;x.v=x.q!=null&&x.pr!=null?x.q*x.pr:null;x.ch=c?.['price_change_percentage_'+iv+'_in_currency']??null;x.mc=c?.market_cap||null;x.p=score(x);x.del=DEL.includes(x.s);return x})}
+function table(){let L=rows();const tot=L.reduce((a,x)=>a+(x.v||0),0),miss=L.filter(x=>x.v==null).length;
+L=L.filter(x=>(x.s+' '+x.id).toLowerCase().includes(q.toLowerCase())&&(cat===''||ci(x.p)==cat)&&(!onlyDel||x.del));
+L.sort((a,b)=>{if(sort==='s')return dir*a.s.localeCompare(b.s,'tr');const A=a[sort],B=b[sort];return A==null?1:B==null?-1:dir*(A-B)});
+$('out').innerHTML=`<div class="card">${tab==='Takip'?'Takip listesi (toplama girmez)':'Toplam <b style="font-size:22px;color:#D4AF37">$'+nf(tot)+'</b>'+(miss?`<br><small>${miss} coin toplam dışında (adet veya fiyat yok)</small>`:'')}<br><small>${L.length} coin · Kaynak: CoinGecko · ${P.t?new Date(P.t).toLocaleString('tr-TR')+(Date.now()-P.t>3e5?' <b class="warn">BAYAT</b>':''):'henüz veri yok'}</small></div>
+<div class="scroll"><table><tr><th>Kripto</th><th>Adet</th><th>Canlı fiyat</th><th>Toplam</th><th>Değişim</th></tr>${L.map(x=>`<tr data-k="${E(key(x))}"><td><b>${E(x.s)}</b> ${x.del?'<span class="warn">⚠ delist riski</span>':''}<br><small style="color:${CAT[ci(x.p)][1]}">${'★'.repeat(ci(x.p))} ${CAT[ci(x.p)][0]} ${x.p||''}</small>${x.id?'':'<br><small class="warn">kimlik belirsiz</small>'}</td><td>${x.q==null?'adet girilecek':nf(x.q,8)}</td><td>${pf(x.pr)}</td><td>${x.v==null?'—':'$'+nf(x.v)}</td><td class="${x.ch>0?'u':x.ch<0?'d':''}">${x.ch==null?'veri yok':'%'+nf(x.ch)}</td></tr>${open===key(x)?`<tr><td colspan="5">${detail(x,tot)}</td></tr>`:''}`).join('')}</table></div>`}
+function detail(x,tot){const c=x.c,k=E(key(x));return `<small>CoinGecko kimliği: ${E(x.id||'yok')} · PD: ${x.mc?'$'+nf(x.mc,0):'veri yok'} · Sıra: ${c?.market_cap_rank??'veri yok'}<br>ATH: ${pf(c?.ath)} · ATH’ye uzaklık: %${nf(c?.ath_change_percentage)} · 100 $ → ATH’de ${c?.ath&&x.pr?'$'+nf(100*c.ath/x.pr):'veri yok'}<br>Ağırlık: ${x.v!=null&&tot?'%'+nf(100*x.v/tot):'—'}</small>
+${x.l.map(r=>{const i=H.indexOf(r);return `<div class="bar">${r.a}: adet <input size="9" data-i="${i}" data-f="q" value="${r.q==null?'':nf(r.q,8)}"> alış $ <input size="7" data-i="${i}" data-f="c" value="${r.c==null?'':nf(r.c,8)}"> ${r.c!=null&&x.pr!=null&&r.q?'K/Z $'+nf((x.pr-r.c)*r.q):''} <button data-rm="${i}">Sil</button></div>`}).join('')}
+<div class="bar">${x.id?`Puan <select data-m="p" data-k="${k}">${[...Array(11).keys()].map(n=>`<option value="${n}" ${n==x.p?'selected':''}>${n||'bekliyor'}</option>`).join('')}</select>`:''} Risk <select data-m="r" data-k="${k}">${RISK.map(v=>`<option ${M[key(x)]?.r===v?'selected':''}>${v}</option>`).join('')}</select> <button data-find="${k}">Kimlik bul</button></div>`}
+const opt=(a,v)=>a.map(([k,t])=>`<option value="${k}" ${k==v?'selected':''}>${t}</option>`).join('');
+function draw(){$('nav').innerHTML=['Tümü',...ACC,'İçe aktar','Yedek','Bağlantılar'].map(t=>`<button data-tab="${t}" class="${t===tab?'on':''}">${t}</button>`).join('');
+const a=$('app');
+if(tab==='İçe aktar'){a.innerHTML=`<p>Her satır: HESAP;SEMBOL;ADET (Türkçe sayı: 1.250,5). Hesaplar: ${ACC.join(', ')}</p><textarea id="tx" placeholder="MEXC;KAS;1.250,5"></textarea><div class="bar"><button id="pre">Önizle</button></div><div id="pv"></div>`;return}
+if(tab==='Yedek'){a.innerHTML=`<div class="card"><button id="exp">JSON yedeği indir</button></div><div class="card">Yedek yükle: <input type="file" id="file" accept=".json"><div id="pv"></div></div>`;return}
+if(tab==='Bağlantılar'){a.innerHTML='<p><small>Düz bağlantılar; giriş ve işlem sitenin kendi oturumunda.</small></p>'+['mexc.com','revolut.com','getmidas.com','bunq.com','trustwallet.com','solflare.com','coingecko.com','coinmarketcap.com'].map(u=>`<p><a style="color:#2EC4B6" href="https://${u}" target="_blank" rel="noopener">${u}</a></p>`).join('');return}
+a.innerHTML=`<div class="bar"><button id="ref">Yenile</button><input id="q" placeholder="Ara" value="${E(q)}"><select id="iv">${opt([['1h','60 dakika'],['24h','24 saat'],['7d','1 hafta'],['30d','1 ay'],['1y','1 yıl']],iv)}</select><select id="sort">${opt([['v','Toplam'],['pr','Fiyat'],['mc','Piyasa değeri'],['ch','Değişim'],['p','Puan'],['s','Alfabetik']],sort)}</select><button id="dir">${dir<0?'↓':'↑'}</button><select id="cat">${opt([['','Tüm kategoriler'],...CAT.map((c,i)=>[i,c[0]+' ('+rows().filter(x=>ci(x.p)===i).length+')'])],cat)}</select><button id="del" class="${onlyDel?'on':''}">⚠ Delist</button></div>${msg?`<p class="warn">${E(msg)}</p>`:''}<div id="out"></div>`;table()}
+function preview(){const seen={};pending=[];const bad=[];for(const line of $('tx').value.split('\n').filter(l=>l.trim())){const[a,s,n]=line.split(';').map(v=>v?.trim()),S=(s||'').toUpperCase(),v=num(n||''),acc=ACC.find(x=>x.toLowerCase()===(a||'').toLowerCase());if(!acc||!S||v==null){bad.push(line);continue}const k=acc+'|'+S;if(seen[k])continue;seen[k]=1;const o=H.find(r=>r.a===acc&&r.s===S);if(!o)pending.push({t:`Yeni: ${acc} ${S} ${nf(v,8)}`,f:()=>H.push(row(acc,S,v))});else if(o.q!==v)pending.push({t:`Değişen: ${acc} ${S} ${o.q==null?'—':nf(o.q,8)} → ${nf(v,8)}`,f:()=>o.q=v})}
+const accs=new Set(Object.keys(seen).map(k=>k.split('|')[0]));for(const o of H)if(accs.has(o.a)&&!seen[o.a+'|'+o.s])pending.push({t:`Listede yok, çıkarılsın mı: ${o.a} ${o.s}`,f:()=>H.splice(H.indexOf(o),1)});
+$('pv').innerHTML=bad.map(l=>`<p class="warn">Okunamadı: ${E(l)}</p>`).join('')+pending.map((p,i)=>`<p><label><input type="checkbox" data-ok="${i}"> ${E(p.t)}</label></p>`).join('')+(pending.length?'<button id="apply">Onaylananları uygula</button>':'<p>Değişiklik yok.</p>')}
+function restore(d){const ok=Array.isArray(d.h)&&d.h.every(r=>ACC.includes(r.a)&&typeof r.s==='string'&&/^[a-z0-9-]*$/.test(r.id)&&[r.q,r.c].every(v=>v===null||Number.isFinite(v)));if(!ok){$('pv').textContent='Geçersiz yedek.';return}
+$('pv').innerHTML=`<p>${d.h.length} kayıt</p><button id="mg">Birleştir</button> <button id="rp">Değiştir</button>`;
+const done=()=>{save();tab='Tümü';load()};
+$('mg').onclick=()=>{for(const r of d.h)if(!H.some(o=>o.a===r.a&&o.s===r.s))H.push(r);M={...d.m,...M};done()};
+$('rp').onclick=e=>{e.stopPropagation();const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Eminim, hepsini değiştir';return}H=d.h;M=d.m||{};done()}}
+document.addEventListener('click',async e=>{const t=e.target.closest('button,tr[data-k]');if(!t)return;const d=t.dataset;
+if(d.tab){tab=d.tab;open='';draw()}else if(t.id==='ref')load();else if(t.id==='dir'){dir=-dir;draw()}else if(t.id==='del'){onlyDel=!onlyDel;draw()}
+else if(t.id==='pre')preview();else if(t.id==='apply'){document.querySelectorAll('[data-ok]:checked').forEach(c=>pending[c.dataset.ok].f());save();tab='Tümü';load()}
+else if(t.id==='exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({h:H,m:M})],{type:'application/json'}));a.download='m-market-yedek.json';a.click()}
+else if(d.rm){H.splice(+d.rm,1);save();table()}
+else if(d.find){const[s,old]=d.find.split('|');try{const j=await(await fetch('https://api.coingecko.com/api/v3/search?query='+encodeURIComponent(s))).json();const c=j.coins.slice(0,8),n=+prompt(c.map((x,i)=>`${i+1}) ${x.name} (${x.symbol}) ${x.id}`).join('\n')+'\nDoğru projenin numarası:');if(c[n-1]){H.forEach(r=>{if(r.s===s&&r.id===old)r.id=c[n-1].id});open='';save();load()}}catch{alert('Arama yapılamadı, sonra dene.')}}
+else if(d.k&&t.tagName==='TR'){open=open===d.k?'':d.k;table()}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;table()}});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(t.id==='iv'){iv=t.value;table()}else if(t.id==='sort'){sort=t.value;table()}else if(t.id==='cat'){cat=t.value;table()}
+else if(d.f){const v=t.value.trim()===''?null:num(t.value.trim());if(v===null&&t.value.trim()){alert('Sayı okunamadı. Örnek: 1.250,5');return}H[d.i][d.f]=v;save();table()}
+else if(d.m){(M[d.k]??={})[d.m]=d.m==='p'?+t.value:t.value;save();table()}
+else if(t.id==='file'&&t.files[0])t.files[0].text().then(x=>restore(JSON.parse(x))).catch(()=>$('pv').textContent='Dosya okunamadı.')});
+load();
+</script></body></html>
